@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17251f">
+  <title>Calendari d'advent</title>
+  <style>
+    :root {
+      --box-size: min(19vw, 150px);
+      --gap: clamp(8px, 2vw, 18px);
+      --box-light: #e7e7e3;
+      --box-dark: #292b2a;
+      --ink: #202220;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 28px 16px 40px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      color: #fff;
+      font-family: Georgia, "Times New Roman", serif;
+      background-color: #17251f;
+      background-image: url("background.png");
+      background-position: center;
+      background-size: cover;
+      background-attachment: fixed;
+    }
+
+    .page {
+      width: min(100%, 760px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      margin: 10px 0 8px;
+      text-align: center;
+      font-size: clamp(2rem, 6vw, 3.5rem);
+      font-weight: 500;
+      letter-spacing: .04em;
+      text-shadow: 0 2px 12px rgba(0,0,0,.65);
+    }
+
+    .subtitle {
+      margin: 0 0 28px;
+      text-align: center;
+      font: 500 .95rem/1.5 system-ui, sans-serif;
+      text-shadow: 0 2px 8px rgba(0,0,0,.8);
+    }
+
+    .calendar {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: var(--gap);
+      perspective: 1000px;
+    }
+
+    .door {
+      position: relative;
+      aspect-ratio: 1;
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 2px;
+      background: transparent;
+      color: inherit;
+      cursor: default;
+      perspective: 800px;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .door:focus-visible {
+      outline: 3px solid #fff;
+      outline-offset: 4px;
+    }
+
+    .door.is-current { cursor: pointer; }
+    .door:disabled { opacity: 1; }
+
+    .box-back {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 8px;
+      background: var(--box-light);
+      color: var(--ink);
+      box-shadow: 0 4px 12px rgba(0,0,0,.28);
+    }
+
+    .message {
+      font: 600 clamp(.65rem, 1.65vw, .95rem)/1.35 system-ui, sans-serif;
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+
+    .number {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font: 700 clamp(2rem, 6vw, 4rem)/1 system-ui, sans-serif;
+      color: #fff;
+      text-shadow: 0 2px 8px rgba(0,0,0,.7);
+      user-select: none;
+    }
+
+    /* La tapa és una cara 3D que gira cap a l'esquerra. */
+    .lid {
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(25, 28, 27, .88);
+      color: #fff;
+      transform-origin: left center;
+      transform: rotateY(0deg);
+      backface-visibility: hidden;
+      transition: transform 850ms cubic-bezier(.2,.75,.2,1);
+      box-shadow: 0 4px 12px rgba(0,0,0,.3);
+    }
+
+    .lid::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border: 1px solid rgba(255,255,255,.14);
+    }
+
+    .door.is-open .lid {
+      transform: rotateY(-112deg);
+      pointer-events: none;
+    }
+
+    .door.is-open .number { opacity: 0; }
+
+    .door.is-current:not(.is-open) .lid {
+      background: rgba(31, 39, 34, .78);
+      box-shadow: 0 4px 14px rgba(0,0,0,.4);
+    }
+
+    .door.is-current:not(.is-open):hover .lid {
+      background: rgba(48, 59, 51, .9);
+    }
+
+    .door.is-current:not(.is-open):active .lid {
+      transform: scale(.97);
+    }
+
+    .door.is-future { cursor: not-allowed; }
+    .door.is-future .lid { background: rgba(15, 18, 17, .72); }
+    .door.is-future .number { color: rgba(255,255,255,.88); }
+
+    .hint {
+      min-height: 1.5em;
+      margin: 20px 0 0;
+      text-align: center;
+      font: .85rem/1.5 system-ui, sans-serif;
+      text-shadow: 0 2px 8px rgba(0,0,0,.8);
+    }
+
+    @media (max-width: 480px) {
+      body { padding: 20px 12px 30px; }
+      .subtitle { margin-bottom: 20px; }
+      .calendar { gap: 9px; }
+      .box-back { padding: 5px; }
+      .message { font-size: clamp(.58rem, 2.5vw, .78rem); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .lid { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>Calendari d'advent</h1>
+    <p class="subtitle">Vint-i-quatre dies, vint-i-quatre petites sorpreses</p>
+    <section class="calendar" id="calendar" aria-label="Calendari d'advent"></section>
+    <p class="hint" id="hint" aria-live="polite"></p>
+  </main>
+
+  <script>
+    // Ordre visual fix: cada dia apareix sempre a la mateixa posició.
+    const DAYS_ORDER = [
+      14,  3, 21,  8,
+       1, 19,  6, 23,
+      11,  4, 17,  9,
+      24, 13,  2, 20,
+       7, 16, 10, 22,
+       5, 18, 12, 15
+    ];
+
+    const STORAGE_KEY = `advent-calendar-opened-${now.getFullYear()}`;
+    const calendar = document.getElementById("calendar");
+    const hint = document.getElementById("hint");
+
+    // Només es considera dia d'advent el mes de desembre.
+    // Abans de desembre: 0. Des del dia 25: tots els dies són anteriors.
+    const now = new Date();
+    const currentDay = now.getMonth() === 11
+      ? Math.min(now.getDate(), 25)
+      : (now.getMonth() < 11 ? 0 : 25);
+
+    let messages = Array.from({ length: 24 }, (_, i) => `Frase dia ${i + 1}`);
+
+    function loadMessages() {
+      fetch("frases.txt")
+        .then(response => {
+          if (!response.ok) throw new Error("No s'ha pogut carregar frases.txt");
+          return response.text();
+        })
+        .then(text => {
+          const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+          messages = messages.map((fallback, index) => {
+            const line = lines[index]?.trim();
+            return line || fallback;
+          });
+          renderCalendar();
+        })
+        .catch(error => {
+          console.info(error.message + ". Es mostren els textos de prova.");
+          renderCalendar();
+        });
+    }
+
+    function isCurrentDayOpened() {
+      return localStorage.getItem(STORAGE_KEY) === String(currentDay);
+    }
+
+    function renderCalendar() {
+      calendar.innerHTML = "";
+
+      DAYS_ORDER.forEach(day => {
+        const isPast = day < currentDay;
+        const isToday = day === currentDay;
+        const isFuture = day > currentDay;
+        const opened = isPast || (isToday && isCurrentDayOpened());
+
+        const door = document.createElement("button");
+        door.type = "button";
+        door.className = "door";
+        door.setAttribute("aria-label", opened
+          ? `Dia ${day}: ${messages[day - 1]}`
+          : (isToday ? `Obrir el dia ${day}` : `Dia ${day}, encara tancat`));
+
+        if (opened) door.classList.add("is-open");
+        if (isToday) door.classList.add("is-current");
+        if (isFuture) door.classList.add("is-future");
+        door.disabled = !isToday || opened;
+
+        const back = document.createElement("span");
+        back.className = "box-back";
+
+        const message = document.createElement("span");
+        message.className = "message";
+        message.textContent = messages[day - 1];
+        back.appendChild(message);
+
+        const number = document.createElement("span");
+        number.className = "number";
+        number.textContent = day;
+
+        const lid = document.createElement("span");
+        lid.className = "lid";
+        lid.setAttribute("aria-hidden", "true");
+
+        door.append(back, number, lid);
+
+        if (isToday && !opened) {
+          door.addEventListener("click", () => {
+            localStorage.setItem(STORAGE_KEY, String(currentDay));
+            door.classList.add("is-open");
+            door.disabled = true;
+            door.setAttribute("aria-label", `Dia ${day}: ${messages[day - 1]}`);
+            hint.textContent = "";
+          });
+        }
+
+        calendar.appendChild(door);
+      });
+
+      if (currentDay === 0) {
+        hint.textContent = "Les sorpreses s'obriran a partir de l'1 de desembre.";
+      } else if (currentDay > 24) {
+        hint.textContent = "Ja pots descobrir totes les sorpreses!";
+      } else if (isCurrentDayOpened()) {
+        hint.textContent = "La sorpresa d'avui ja està oberta.";
+      } else {
+        hint.textContent = "Clica la caixeta d'avui per descobrir la sorpresa.";
+      }
+    }
+
+    loadMessages();
+  </script>
+</body>
+</html>
