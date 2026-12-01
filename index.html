@@ -5,16 +5,19 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#17251f">
   <title>Calendari d'advent</title>
+
   <style>
     :root {
       --box-size: min(19vw, 150px);
       --gap: clamp(8px, 2vw, 18px);
-      --box-light: #e7e7e3;
+      --box-light: rgba(231, 231, 227, 0.84);
       --box-dark: #292b2a;
       --ink: #202220;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
 
     body {
       min-height: 100vh;
@@ -82,9 +85,15 @@
       outline-offset: 4px;
     }
 
-    .door.is-current { cursor: pointer; }
-    .door:disabled { opacity: 1; }
+    .door.is-current {
+      cursor: pointer;
+    }
 
+    .door:disabled {
+      opacity: 1;
+    }
+
+    /* Interior de la caixeta oberta */
     .box-back {
       position: absolute;
       inset: 0;
@@ -98,12 +107,18 @@
       box-shadow: 0 4px 12px rgba(0,0,0,.28);
     }
 
+    /* Quan està tancada, no es mostra ni el fons ni la frase */
+    .door:not(.is-open) .box-back {
+      visibility: hidden;
+    }
+
     .message {
       font: 600 clamp(.65rem, 1.65vw, .95rem)/1.35 system-ui, sans-serif;
       text-align: center;
       overflow-wrap: anywhere;
     }
 
+    /* Número del dia */
     .number {
       position: absolute;
       inset: 0;
@@ -111,12 +126,12 @@
       align-items: center;
       justify-content: center;
       font: 700 clamp(2rem, 6vw, 4rem)/1 system-ui, sans-serif;
-      color: #fff;
+      color: rgba(255,255,255,.88);
       text-shadow: 0 2px 8px rgba(0,0,0,.7);
       user-select: none;
     }
 
-    /* La tapa és una cara 3D que gira cap a l'esquerra. */
+    /* Tapa amb perspectiva 3D */
     .lid {
       position: absolute;
       z-index: 2;
@@ -124,7 +139,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      background: rgba(25, 28, 27, .88);
+      background: rgba(25, 28, 27, .72);
       color: #fff;
       transform-origin: left center;
       transform: rotateY(0deg);
@@ -140,29 +155,36 @@
       border: 1px solid rgba(255,255,255,.14);
     }
 
+    /* Tapa oberta cap a l'esquerra */
     .door.is-open .lid {
       transform: rotateY(-112deg);
       pointer-events: none;
     }
 
-    .door.is-open .number { opacity: 0; }
+    .door.is-open .number {
+      opacity: 0;
+    }
 
     .door.is-current:not(.is-open) .lid {
-      background: rgba(31, 39, 34, .78);
+      background: rgba(31, 39, 34, .68);
       box-shadow: 0 4px 14px rgba(0,0,0,.4);
     }
 
     .door.is-current:not(.is-open):hover .lid {
-      background: rgba(48, 59, 51, .9);
+      background: rgba(48, 59, 51, .82);
     }
 
     .door.is-current:not(.is-open):active .lid {
       transform: scale(.97);
     }
 
-    .door.is-future { cursor: not-allowed; }
-    .door.is-future .lid { background: rgba(15, 18, 17, .72); }
-    .door.is-future .number { color: rgba(255,255,255,.88); }
+    .door.is-future {
+      cursor: not-allowed;
+    }
+
+    .door.is-future .lid {
+      background: rgba(15, 18, 17, .65);
+    }
 
     .hint {
       min-height: 1.5em;
@@ -173,24 +195,52 @@
     }
 
     @media (max-width: 480px) {
-      body { padding: 20px 12px 30px; }
-      .subtitle { margin-bottom: 20px; }
-      .calendar { gap: 9px; }
-      .box-back { padding: 5px; }
-      .message { font-size: clamp(.58rem, 2.5vw, .78rem); }
+      body {
+        padding: 20px 12px 30px;
+      }
+
+      .subtitle {
+        margin-bottom: 20px;
+      }
+
+      .calendar {
+        gap: 9px;
+      }
+
+      .box-back {
+        padding: 5px;
+      }
+
+      .message {
+        font-size: clamp(.58rem, 2.5vw, .78rem);
+      }
     }
 
     @media (prefers-reduced-motion: reduce) {
-      .lid { transition: none; }
+      .lid {
+        transition: none;
+      }
     }
   </style>
 </head>
+
 <body>
   <main class="page">
+
     <h1>Calendari d'advent</h1>
-    <p class="subtitle">Vint-i-quatre dies, vint-i-quatre petites sorpreses</p>
-    <section class="calendar" id="calendar" aria-label="Calendari d'advent"></section>
+
+    <p class="subtitle">
+      Vint-i-quatre dies, vint-i-quatre petites sorpreses
+    </p>
+
+    <section
+      class="calendar"
+      id="calendar"
+      aria-label="Calendari d'advent">
+    </section>
+
     <p class="hint" id="hint" aria-live="polite"></p>
+
   </main>
 
   <script>
@@ -204,88 +254,137 @@
        5, 18, 12, 15
     ];
 
-    const STORAGE_KEY = `advent-calendar-opened-${new Date().getFullYear()}`;
+    const now = new Date();
+
+    // Guardem l'obertura diferenciant cada any.
+    const STORAGE_KEY =
+      `advent-calendar-opened-${now.getFullYear()}`;
+
     const calendar = document.getElementById("calendar");
     const hint = document.getElementById("hint");
 
     // Només es considera dia d'advent el mes de desembre.
-    // Abans de desembre: 0. Des del dia 25: tots els dies són anteriors.
-    const now = new Date();
     const currentDay = now.getMonth() === 11
       ? Math.min(now.getDate(), 25)
       : (now.getMonth() < 11 ? 0 : 25);
 
-    let messages = Array.from({ length: 24 }, (_, i) => `Frase dia ${i + 1}`);
+    // Frases provisionals per si no es pot carregar frases.txt.
+    let messages = Array.from(
+      { length: 24 },
+      (_, i) => `Frase dia ${i + 1}`
+    );
 
+    // Carreguem les frases des del fitxer extern.
     function loadMessages() {
       fetch("frases.txt")
         .then(response => {
-          if (!response.ok) throw new Error("No s'ha pogut carregar frases.txt");
+          if (!response.ok) {
+            throw new Error("No s'ha pogut carregar frases.txt");
+          }
+
           return response.text();
         })
         .then(text => {
-          const lines = text.replace(/^\uFEFF/, "").split(/\r?\n/);
+          const lines = text
+            .replace(/^\uFEFF/, "")
+            .split(/\r?\n/);
+
           messages = messages.map((fallback, index) => {
             const line = lines[index]?.trim();
             return line || fallback;
           });
+
           renderCalendar();
         })
         .catch(error => {
-          console.info(error.message + ". Es mostren els textos de prova.");
+          console.info(
+            error.message + ". Es mostren els textos de prova."
+          );
+
           renderCalendar();
         });
     }
 
+    // Comprovem si la caixa del dia actual ja s'ha obert.
     function isCurrentDayOpened() {
       return localStorage.getItem(STORAGE_KEY) === String(currentDay);
     }
 
+    // Construcció del calendari.
     function renderCalendar() {
       calendar.innerHTML = "";
 
       DAYS_ORDER.forEach(day => {
+
         const isPast = day < currentDay;
         const isToday = day === currentDay;
         const isFuture = day > currentDay;
-        const opened = isPast || (isToday && isCurrentDayOpened());
+
+        const opened = isPast ||
+          (isToday && isCurrentDayOpened());
 
         const door = document.createElement("button");
+
         door.type = "button";
         door.className = "door";
-        door.setAttribute("aria-label", opened
-          ? `Dia ${day}: ${messages[day - 1]}`
-          : (isToday ? `Obrir el dia ${day}` : `Dia ${day}, encara tancat`));
+
+        door.setAttribute(
+          "aria-label",
+          opened
+            ? `Dia ${day}: ${messages[day - 1]}`
+            : (isToday
+                ? `Obrir el dia ${day}`
+                : `Dia ${day}, encara tancat`)
+        );
 
         if (opened) door.classList.add("is-open");
         if (isToday) door.classList.add("is-current");
         if (isFuture) door.classList.add("is-future");
+
         door.disabled = !isToday || opened;
 
+        // Interior de la caixa.
         const back = document.createElement("span");
         back.className = "box-back";
 
         const message = document.createElement("span");
         message.className = "message";
         message.textContent = messages[day - 1];
+
         back.appendChild(message);
 
+        // Número del dia.
         const number = document.createElement("span");
         number.className = "number";
         number.textContent = day;
 
+        // Tapa.
         const lid = document.createElement("span");
         lid.className = "lid";
         lid.setAttribute("aria-hidden", "true");
 
         door.append(back, number, lid);
 
+        // Només es pot obrir la caixa del dia actual.
         if (isToday && !opened) {
+
           door.addEventListener("click", () => {
-            localStorage.setItem(STORAGE_KEY, String(currentDay));
+
+            // Guardem l'obertura a localStorage.
+            localStorage.setItem(
+              STORAGE_KEY,
+              String(currentDay)
+            );
+
+            // Activem l'animació.
             door.classList.add("is-open");
             door.disabled = true;
-            door.setAttribute("aria-label", `Dia ${day}: ${messages[day - 1]}`);
+
+            door.setAttribute(
+              "aria-label",
+              `Dia ${day}: ${messages[day - 1]}`
+            );
+
             hint.textContent = "";
           });
         }
@@ -293,18 +392,32 @@
         calendar.appendChild(door);
       });
 
+      // Missatge informatiu inferior.
       if (currentDay === 0) {
-        hint.textContent = "Les sorpreses s'obriran a partir de l'1 de desembre.";
+
+        hint.textContent =
+          "Les sorpreses s'obriran a partir de l'1 de desembre.";
+
       } else if (currentDay > 24) {
-        hint.textContent = "Ja pots descobrir totes les sorpreses!";
+
+        hint.textContent =
+          "Ja pots descobrir totes les sorpreses!";
+
       } else if (isCurrentDayOpened()) {
-        hint.textContent = "La sorpresa d'avui ja està oberta.";
+
+        hint.textContent =
+          "La sorpresa d'avui ja està oberta.";
+
       } else {
-        hint.textContent = "Clica la caixeta d'avui per descobrir la sorpresa.";
+
+        hint.textContent =
+          "Clica la caixeta d'avui per descobrir la sorpresa.";
       }
     }
 
+    // Iniciem la càrrega.
     loadMessages();
+
   </script>
 </body>
 </html>
