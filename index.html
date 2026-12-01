@@ -204,7 +204,7 @@
        5, 18, 12, 15
     ];
 
-    const STORAGE_KEY = `advent-calendar-opened-${now.getFullYear()}`;
+    const STORAGE_KEY = `advent-calendar-opened-${new Date().getFullYear()}`;
     const calendar = document.getElementById("calendar");
     const hint = document.getElementById("hint");
 
